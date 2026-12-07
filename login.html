@@ -85,7 +85,7 @@ $("af").addEventListener("submit", async e => {
       toast("Logged in successfully!");
     }
     setTimeout(() => {
-      location.href = f.email === ZUMER_EMAIL ? "admin.html" : "index.html#stories";
+      location.href = f.email.trim().toLowerCase() === ZUMER_EMAIL.toLowerCase() ? "admin.html" : "index.html#stories";
     }, 500);
   } catch (err) { 
     toast(msg(err.code)); 
