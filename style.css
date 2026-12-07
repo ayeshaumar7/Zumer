@@ -49,6 +49,7 @@ h3 { font-size: 1.6rem; }
 nav { display: flex; gap: 1.4rem; flex: 1; }
 nav a { color: var(--mute); border-bottom: 2px solid transparent; padding: .2rem 0; font-size: .95rem; transition: color .2s, border-color .2s; }
 nav a:hover, nav a.on { color: #fff; border-color: var(--red); }
+.hsearch { flex-shrink: 0; }
 .hsearch input {
   width: 220px; padding: .45rem 1.1rem; border-radius: 99px;
   background: var(--s2); border: 1px solid var(--line); color: #fff;
@@ -56,7 +57,7 @@ nav a:hover, nav a.on { color: #fff; border-color: var(--red); }
 }
 .hsearch input:focus { border-color: var(--red); outline: none; }
 .who { display: flex; gap: .5rem; align-items: center; flex-shrink: 0; }
-.burger { display: none; background: none; border: 1px solid var(--line); color: #fff; font-size: 1.2rem; padding: .35rem .65rem; cursor: pointer; border-radius: 4px; line-height: 1; }
+.burger { display: none; background: none; border: 1px solid var(--line); color: #fff; font-size: 1.2rem; padding: .35rem .65rem; cursor: pointer; border-radius: 4px; line-height: 1; flex-shrink: 0; }
 
 /* All Buttons Uniform Maroon / Red */
 .btn {
@@ -191,10 +192,12 @@ footer { padding: 3.5rem 5vw 2rem; text-align: center; background: #050506; bord
 
 /* Responsive Media Queries */
 @media (max-width: 900px) {
-  .bar { justify-content: space-between; gap: .8rem; padding: .65rem 4vw; }
-  .brand { font-size: 1.55rem; letter-spacing: .16em; }
-  .burger { display: block; margin-left: auto; }
-  nav, .hsearch, .who { display: none; }
+  .bar { justify-content: space-between; gap: .55rem; padding: .6rem 3.5vw; }
+  .brand { font-size: 1.3rem; letter-spacing: .12em; }
+  .hsearch { flex: 1; min-width: 0; display: block; }
+  .hsearch input { width: 100%; padding: .35rem .8rem; font-size: .82rem; }
+  .burger { display: block; padding: .3rem .55rem; font-size: 1.1rem; }
+  nav, .who { display: none; }
 
   /* Clean Dropdown Menu When Burger is Clicked */
   .bar.open {
@@ -204,14 +207,10 @@ footer { padding: 3.5rem 5vw 2rem; text-align: center; background: #050506; bord
   }
   .bar.open nav {
     display: flex; flex-direction: column; gap: .6rem;
-    width: 100%; order: 3; padding-top: .8rem; border-top: 1px solid var(--line);
+    width: 100%; order: 4; padding-top: .8rem; margin-top: .3rem; border-top: 1px solid var(--line);
   }
-  .bar.open .hsearch {
-    display: block; width: 100%; order: 4; margin-top: .4rem;
-  }
-  .bar.open .hsearch input { width: 100%; }
   .bar.open .who {
-    display: flex; width: 100%; order: 5; margin-top: .5rem; justify-content: flex-start; flex-wrap: wrap;
+    display: flex; width: 100%; order: 5; margin-top: .6rem; justify-content: flex-start; flex-wrap: wrap;
   }
   .bar.open .who .btn { flex: 1; }
 
