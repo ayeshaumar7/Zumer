@@ -1,7 +1,8 @@
 /* ===== 1. FIREBASE CONFIG ===== */
 const CFG = { apiKey: "PASTE_HERE", authDomain: "PASTE_HERE", projectId: "PASTE_HERE", appId: "PASTE_HERE" };
-/* ===== 2. ZUMER'S LOGIN EMAIL ===== */
-export const ZUMER_EMAIL = "zumer@example.com";
+
+/* ===== 2. ZUMER'S CLIENT WRITER EMAIL ===== */
+export const ZUMER_EMAIL = "writer.zumer@gmail.com";
 
 export const GENRES = [
   { slug: "psychological-thriller", name: "Psychological Thriller", note: "Minds that don't tell the whole truth" },
@@ -12,7 +13,7 @@ export const GENRES = [
 
 const SAMPLE = [];
 
-export const isZumer = u => !!u && u.email === ZUMER_EMAIL;
+export const isZumer = u => !!u && u.email?.toLowerCase() === ZUMER_EMAIL.toLowerCase();
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const gname = slug => (GENRES.find(g => g.slug === slug) || {}).name || "";
 export const toast = t => { const e = document.getElementById("toast"); if (!e) return; e.textContent = t; e.className = "show"; setTimeout(() => e.className = "", 3200); };
@@ -27,7 +28,7 @@ put("hdr", `<header class="bar">
     <input name="q" type="search" placeholder="Search stories..." aria-label="Search stories" required>
   </form>
   <div class="who" id="who"></div>
-  <button class="burger" id="burger" aria-label="Menu">☰</button>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">☰</button>
 </header>`);
 
 put("ftr", `<footer>
@@ -49,7 +50,7 @@ put("ftr", `<footer>
       <a href="admin.html">Writer sign in</a>
     </div>
   </div>
-  <div style="max-width: 1000px; margin: 2rem auto 0; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; text-align: left;">
+  <div class="foot-bottom">
     <p class="small mute">© ${new Date().getFullYear()} Zumer. All rights reserved. Unauthorized reproduction prohibited.</p>
     <div style="display: flex; gap: 1.5rem;">
       <a href="#" class="small mute" onclick="alert('Privacy Policy: All reader accounts and messages are securely stored.'); return false;">Privacy Policy</a>
@@ -58,64 +59,87 @@ put("ftr", `<footer>
   </div>
 </footer>`);
 
-document.getElementById("burger")?.addEventListener("click", () => document.querySelector(".bar").classList.toggle("open"));
+const bar = document.querySelector(".bar");
+const burger = document.getElementById("burger");
+burger?.addEventListener("click", () => {
+  const open = bar.classList.toggle("open");
+  burger.setAttribute("aria-expanded", open);
+  burger.textContent = open ? "✕" : "☰";
+});
+bar?.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => {
+  bar.classList.remove("open");
+  if (burger) { burger.setAttribute("aria-expanded", "false"); burger.textContent = "☰"; }
+}));
+
 const guest = '<a class="btn sm" href="login.html">Log in</a><a class="btn sm red" href="login.html?signup=1">Sign up</a>';
 put("who", guest);
 
-/* Firebase & LocalStorage Fallback Authentication */
-export let auth = null, db = null, ready = false;
+/* Firebase & LocalStorage Full Auth + Database Fallback */
+export let auth = null, db = null, ready = false, isLocalMode = false;
 export const F = {};
 
-function initLocalAuth() {
+function initLocalBackend() {
   ready = true;
-  const checkUser = () => {
+  isLocalMode = true;
+  auth = { local: true };
+  db = { local: true };
+
+  const listeners = [];
+  const getCurrentUser = () => {
     const raw = localStorage.getItem("zumer_current_user");
     return raw ? JSON.parse(raw) : null;
   };
-  
-  const updateHeader = () => {
-    const u = checkUser();
-    put("who", u 
+
+  const notifyAuth = () => {
+    const u = getCurrentUser();
+    put("who", u
       ? `${isZumer(u) ? '<a class="btn sm red" href="admin.html">Studio</a>' : `<span class="small mute">Hi, ${esc(u.displayName || "reader")}</span>`}<button class="btn sm" id="out">Log out</button>`
       : guest);
     document.getElementById("out")?.addEventListener("click", () => {
-      localStorage.removeItem("zumer_current_user");
+      F.signOut(auth);
       toast("Logged out successfully.");
-      updateHeader();
-      setTimeout(() => location.href = "index.html", 600);
+      setTimeout(() => location.href = "index.html", 500);
     });
+    listeners.forEach(fn => fn(u));
   };
-  updateHeader();
+
+  F.onAuthStateChanged = (a, cb) => {
+    listeners.push(cb);
+    cb(getCurrentUser());
+  };
 
   F.createUserWithEmailAndPassword = async (a, email, pw) => {
+    const cleanEmail = email.trim().toLowerCase();
     let users = JSON.parse(localStorage.getItem("zumer_users") || "[]");
-    if (users.find(u => u.email === email)) throw { code: "auth/email-already-in-use" };
-    if (!email || !email.includes("@")) throw { code: "auth/invalid-email" };
+    if (users.find(u => u.email === cleanEmail)) throw { code: "auth/email-already-in-use" };
+    if (!cleanEmail || !cleanEmail.includes("@")) throw { code: "auth/invalid-email" };
     if (pw.length < 6) throw { code: "auth/weak-password" };
-    const newUser = { uid: "user_" + Date.now(), email, displayName: email.split("@")[0] };
+    const newUser = { uid: "user_" + Date.now(), email: cleanEmail, displayName: cleanEmail.split("@")[0] };
     users.push({ ...newUser, pw });
     localStorage.setItem("zumer_users", JSON.stringify(users));
     localStorage.setItem("zumer_current_user", JSON.stringify(newUser));
-    updateHeader();
+    notifyAuth();
     return { user: newUser };
   };
 
   F.signInWithEmailAndPassword = async (a, email, pw) => {
+    const cleanEmail = email.trim().toLowerCase();
     let users = JSON.parse(localStorage.getItem("zumer_users") || "[]");
-    if (email === ZUMER_EMAIL && !users.find(u => u.email === ZUMER_EMAIL)) {
-      users.push({ uid: "zumer_admin", email: ZUMER_EMAIL, pw: "zumer123", displayName: "Zumer" });
+    if (cleanEmail === ZUMER_EMAIL.toLowerCase() && !users.find(u => u.email === cleanEmail)) {
+      users.push({ uid: "writer_admin", email: cleanEmail, pw: pw, displayName: "Zumer" });
+      localStorage.setItem("zumer_users", JSON.stringify(users));
     }
-    const found = users.find(u => u.email === email && u.pw === pw);
+    const found = users.find(u => u.email === cleanEmail && u.pw === pw);
     if (!found) throw { code: "auth/invalid-credential" };
     const sessionUser = { uid: found.uid, email: found.email, displayName: found.displayName };
     localStorage.setItem("zumer_current_user", JSON.stringify(sessionUser));
-    updateHeader();
+    notifyAuth();
     return { user: sessionUser };
   };
 
   F.signOut = async () => {
     localStorage.removeItem("zumer_current_user");
-    updateHeader();
+    notifyAuth();
   };
 
   F.updateProfile = async (u, { displayName }) => {
@@ -127,13 +151,65 @@ function initLocalAuth() {
     }
     u.displayName = displayName;
     localStorage.setItem("zumer_current_user", JSON.stringify(u));
-    updateHeader();
+    notifyAuth();
   };
 
-  F.setDoc = async () => {};
-  F.addDoc = async () => {};
-  F.collection = () => {};
+  /* Local Database (Stories, Messages, Members) */
+  const readStore = col => JSON.parse(localStorage.getItem("zumer_db_" + col) || "[]");
+  const writeStore = (col, arr) => localStorage.setItem("zumer_db_" + col, JSON.stringify(arr));
+
+  F.collection = (d, name) => ({ name });
+  F.doc = (d, name, id) => ({ name, id });
+  F.orderBy = () => ({});
+  F.query = col => col;
   F.serverTimestamp = () => new Date().toISOString();
+  F.arrayUnion = val => ({ __arrayUnion: val });
+
+  F.getDocs = async q => {
+    const items = readStore(q.name);
+    return {
+      size: items.length,
+      docs: items.map(item => ({ id: item.id, data: () => item }))
+    };
+  };
+
+  F.addDoc = async (col, data) => {
+    const items = readStore(col.name);
+    const id = col.name + "_" + Date.now();
+    items.unshift({ id, ...data });
+    writeStore(col.name, items);
+    return { id };
+  };
+
+  F.setDoc = async (ref, data) => {
+    const items = readStore(ref.name);
+    const idx = items.findIndex(x => x.id === ref.id);
+    if (idx >= 0) items[idx] = { id: ref.id, ...data };
+    else items.unshift({ id: ref.id, ...data });
+    writeStore(ref.name, items);
+  };
+
+  F.updateDoc = async (ref, updates) => {
+    const items = readStore(ref.name);
+    const idx = items.findIndex(x => x.id === ref.id);
+    if (idx >= 0) {
+      for (const [k, v] of Object.entries(updates)) {
+        if (v && v.__arrayUnion) {
+          items[idx][k] = [...(items[idx][k] || []), v.__arrayUnion];
+        } else {
+          items[idx][k] = v;
+        }
+      }
+      writeStore(ref.name, items);
+    }
+  };
+
+  F.deleteDoc = async ref => {
+    const items = readStore(ref.name).filter(x => x.id !== ref.id);
+    writeStore(ref.name, items);
+  };
+
+  notifyAuth();
 }
 
 try {
@@ -150,11 +226,14 @@ try {
       document.getElementById("out")?.addEventListener("click", () => F.signOut(auth));
     });
   } else {
-    initLocalAuth();
+    initLocalBackend();
   }
-} catch (e) { 
-  initLocalAuth(); 
+} catch (e) {
+  initLocalBackend();
 }
 
-export const loadStories = async () => !ready ? SAMPLE
-  : (await F.getDocs(F.query(F.collection(db, "stories"), F.orderBy("createdAt", "desc")))).docs.map(d => ({ id: d.id, ...d.data() }));
+export const loadStories = async () => {
+  if (!ready) return SAMPLE;
+  const snap = await F.getDocs(F.query(F.collection(db, "stories"), F.orderBy("createdAt", "desc")));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+};
