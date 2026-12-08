@@ -1,5 +1,5 @@
 /* ===== 1. FIREBASE CONFIG ===== */
-const CFG = { apiKey: "AIzaSyAm1yYhk4HxFvSRzM8MdZhO2ibfX-kXGsg", authDomain: "zumer-bookclub.firebaseapp.com", "zumer-bookclub","1:860498491926:web:953de140854c61bb461337" };
+const CFG = { apiKey:" AIzaSyAm1yYhk4HxFvSRzM8MdZhO2ibfX-kXGsg", authDomain: "zumer-bookclub.firebaseapp.com", projectId: "zumer-bookclub",appId: "1:860498491926:web:953de140854c61bb461337" };
 
 /* ===== 2. ZUMER'S CLIENT WRITER EMAIL ===== */
 export const ZUMER_EMAIL = "writer.zumer@gmail.com";
